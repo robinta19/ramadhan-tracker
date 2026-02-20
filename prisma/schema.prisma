@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String    @id @default(cuid())
+  name              String?
+  email             String?   @unique
+  emailVerified     DateTime?
+  password          String?
+  image             String?
+  timezone          String    @default("UTC")
+  notificationPrefs Json?     @default("{\"sahur\": true, \"iftar\": true, \"quran\": true, \"prayer\": true}")
+  dailyGoal         Int       @default(30)
+  targetKhatam      Int       @default(1)
+  theme             String    @default("light")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  accounts          Account[]
+  sessions          Session[]
+  dailyTrackers     DailyTracker[]
+  quranProgress     QuranProgress[]
+  ramadanTargets    RamadanTarget[]
+  achievements      UserAchievement[]
+  bookmarks         Bookmark[]
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?  @db.Text
+  access_token       String?  @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?  @db.Text
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyTracker {
+  id           String   @id @default(cuid())
+  userId       String
+  date         DateTime
+  puasa        Boolean  @default(false)
+  subuh        Boolean  @default(false)
+  dzuhur       Boolean  @default(false)
+  ashar        Boolean  @default(false)
+  maghrib      Boolean  @default(false)
+  isya         Boolean  @default(false)
+  tarawih      Boolean  @default(false)
+  tahajud      Boolean  @default(false)
+  witir        Boolean  @default(false)
+  dhuha        Boolean  @default(false)
+  sedekah      Float    @default(0)
+  dzikirPagi   Boolean  @default(false)
+  dzikirPetang Boolean  @default(false)
+  ayatRead     Int      @default(0)
+  customItems  Json?    @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([date])
+}
+
+model QuranProgress {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  surah     Int
+  surahName String?
+  ayah      Int
+  juz       Int?
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RamadanTarget {
+  id            String   @id @default(cuid())
+  userId        String
+  targetKhatam  Int      @default(30)
+  targetSedekah Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  icon        String
+  type        String
+  requirement Int
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  earnedAt      DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  surah     Int
+  ayah      Int
+  note      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
